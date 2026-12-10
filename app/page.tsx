@@ -178,7 +178,6 @@ export default function Home() {
               {[
                 { label: "Manhã", time: "06h às 07h" },
                 { label: "Manhã", time: "07h às 08h" },
-                { label: "Tarde", time: "12h às 13h" },
                 { label: "Tarde", time: "17h30 às 18h30" },
                 { label: "Noite", time: "18h30 às 19h30" },
                 { label: "Noite", time: "19:30 às 20:30" },
