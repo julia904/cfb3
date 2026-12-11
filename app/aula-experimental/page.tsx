@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { FaLocationDot } from "react-icons/fa6";
@@ -25,8 +25,44 @@ const LIMITATION_OPTIONS = [
   "Nenhuma",
 ];
 
+const WEEKDAY_LONG = [
+  "domingo",
+  "segunda-feira",
+  "terça-feira",
+  "quarta-feira",
+  "quinta-feira",
+  "sexta-feira",
+  "sábado",
+];
+
+const WEEKDAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function getNextWeekDays(): Date[] {
+  const today = new Date();
+  const daysUntilNextMonday = ((8 - today.getDay()) % 7) || 7;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + daysUntilNextMonday);
+  return Array.from({ length: 5 }, (_, i) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    return date;
+  });
+}
+
+function formatShortDate(date: Date): string {
+  return `${date.getDate()}/${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export default function AulaExperimental() {
   const [selectedSlotId, setSelectedSlotId] = useState("seg-sex-1830");
+  const [nextWeekDays, setNextWeekDays] = useState(getNextWeekDays);
+  const [selectedStartIndex, setSelectedStartIndex] = useState(0);
+
+  // Recalcula no celular/computador de quem abre a página, para os dias
+  // da próxima semana estarem sempre certos mesmo sem novo deploy.
+  useEffect(() => {
+    setNextWeekDays(getNextWeekDays());
+  }, []);
   const [name, setName] = useState("");
   const [limitations, setLimitations] = useState<string[]>([]);
   const [otherLimitation, setOtherLimitation] = useState("");
@@ -35,6 +71,7 @@ export default function AulaExperimental() {
   const [otherHealth, setOtherHealth] = useState("");
 
   const selectedSlot = SLOTS.find((slot) => slot.id === selectedSlotId) ?? SLOTS[0];
+  const selectedStart = nextWeekDays[selectedStartIndex] ?? nextWeekDays[0];
 
   const toggleLimitation = (option: string) => {
     setLimitations((current) => {
@@ -48,19 +85,21 @@ export default function AulaExperimental() {
     });
   };
 
+  const limitationText = limitations
+    .map((item) =>
+      item === "Outra"
+        ? `Outra${otherLimitation.trim() ? `: ${otherLimitation.trim()}` : " (não detalhada)"}`
+        : item
+    )
+    .join(", ");
+
   const whatsappHref = useMemo(() => {
-    const limitationText = limitations
-      .map((item) =>
-        item === "Outra"
-          ? `Outra${otherLimitation.trim() ? `: ${otherLimitation.trim()}` : " (não detalhada)"}`
-          : item
-      )
-      .join(", ");
     const lines = [
       name.trim()
         ? `Olá! Meu nome é ${name.trim()} e quero fazer 1 semana de aula experimental na CFB3.`
         : "Olá! Quero fazer 1 semana de aula experimental na CFB3.",
       `Horário de preferência: ${selectedSlot.day}, ${selectedSlot.time}.`,
+      `Começo: ${WEEKDAY_LONG[selectedStart.getDay()]}, ${formatShortDate(selectedStart)}.`,
       `Lesão / dificuldade: ${limitations.length > 0 ? limitationText : "não informada"}.`,
     ];
     if (cannotDo.trim()) lines.push(`NÃO posso fazer: ${cannotDo.trim()}`);
@@ -68,7 +107,7 @@ export default function AulaExperimental() {
     if (otherHealth.trim()) lines.push(`Outra condição / dificuldade: ${otherHealth.trim()}`);
     lines.push("Pode me confirmar se tem vaga nesse horário?");
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
-  }, [name, selectedSlot, limitations, otherLimitation, cannotDo, withCaution, otherHealth]);
+  }, [name, selectedSlot, selectedStart, limitationText, cannotDo, withCaution, otherHealth]);
 
   return (
     <main className="bg-black text-white min-h-screen">
@@ -91,40 +130,9 @@ export default function AulaExperimental() {
           1 semana de <span className="text-[#9d172d]">aula experimental</span>
         </h1>
         <p className="text-gray-300 text-lg max-w-xl mx-auto">
-          Venha conhecer a CFB3, treinar com a gente por uma semana e sentir
-          como é a comunidade. Não precisa ter experiência nem estar em forma:
-          o treino é adaptado ao seu nível, com foco em técnica e segurança.
+          Faça 1 semana experimental na CFB3 e descubra se é pra você. Se
+          curtir, é só escolher um plano e continuar treinando com a gente.
         </p>
-      </section>
-
-      <section className="px-6 pb-12 max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            {
-              step: "1",
-              title: "Escolha o horário",
-              text: "Escolha abaixo o horário que funciona melhor para você, de segunda a sexta.",
-            },
-            {
-              step: "2",
-              title: "Conte suas limitações",
-              text: "Marque lesões e escreva o que você não pode fazer. O coach já chega sabendo como adaptar seu treino.",
-            },
-            {
-              step: "3",
-              title: "Confirme no WhatsApp",
-              text: "A mensagem vai pronta, sem áudio longo. É só enviar e a gente confirma sua vaga.",
-            },
-          ].map((item) => (
-            <div key={item.step} className="bg-white/5 border border-white/10 rounded-xl p-6">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#9d172d] font-black text-lg mb-4">
-                {item.step}
-              </span>
-              <h2 className="font-bold text-lg mb-2">{item.title}</h2>
-              <p className="text-gray-400 text-sm leading-relaxed">{item.text}</p>
-            </div>
-          ))}
-        </div>
       </section>
 
       <section className="px-6 pb-12 max-w-3xl mx-auto">
@@ -170,6 +178,31 @@ export default function AulaExperimental() {
             Aulas de segunda a sexta. O treinão de sábado às 09h não faz
             parte da semana experimental.
           </p>
+
+          <p className="text-sm font-semibold mb-2">Quando você quer começar?</p>
+          <p className="text-gray-400 text-sm mb-3">
+            A semana experimental começa na próxima semana, no dia que você escolher.
+          </p>
+          <div className="flex flex-wrap gap-2 mb-8">
+            {nextWeekDays.map((date, i) => {
+              const active = i === selectedStartIndex;
+              return (
+                <button
+                  key={date.toISOString()}
+                  type="button"
+                  onClick={() => setSelectedStartIndex(i)}
+                  aria-pressed={active}
+                  className={`px-4 py-2.5 rounded-full border text-sm font-semibold transition min-h-[44px] ${
+                    active
+                      ? "bg-[#9d172d] border-[#9d172d] text-white"
+                      : "bg-white/5 border-white/15 text-gray-300 hover:border-white/40"
+                  }`}
+                >
+                  {WEEKDAY_SHORT[date.getDay()]} {formatShortDate(date)}
+                </button>
+              );
+            })}
+          </div>
 
           <h3 className="text-lg font-bold mb-1">Saúde e limitações</h3>
           <p className="text-gray-400 text-sm mb-4">
@@ -266,48 +299,6 @@ export default function AulaExperimental() {
             A mensagem vai pronta com horário e limitações. É só enviar, sem
             precisar gravar áudio.
           </p>
-        </div>
-      </section>
-
-      <section className="px-6 pb-12 max-w-6xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-zinc-950 border border-white/10 rounded-2xl p-6 md:p-8">
-            <h2 className="text-2xl font-bold mb-4">O que levar</h2>
-            <ul className="space-y-3 text-gray-300">
-              <li>Roupa confortável para treinar</li>
-              <li>Tênis fechado</li>
-              <li>Garrafa de água</li>
-              <li>Toalha, se preferir</li>
-            </ul>
-            <p className="text-gray-500 text-sm mt-4">
-              Chegue uns 10 minutinhos antes da primeira aula. O resto a
-              gente cuida: o coach explica tudo antes de começar.
-            </p>
-          </div>
-          <div className="bg-zinc-950 border border-white/10 rounded-2xl p-6 md:p-8">
-            <h2 className="text-2xl font-bold mb-4">Dúvidas frequentes</h2>
-            <div className="space-y-4 text-sm">
-              <div>
-                <p className="font-bold">Quanto dura a experimental?</p>
-                <p className="text-gray-400">1 semana, no horário que você escolher.</p>
-              </div>
-              <div>
-                <p className="font-bold">Preciso ter experiência?</p>
-                <p className="text-gray-400">Não. O treino é adaptado ao seu nível.</p>
-              </div>
-              <div>
-                <p className="font-bold">Quanto tempo dura cada aula?</p>
-                <p className="text-gray-400">Cerca de 1 hora.</p>
-              </div>
-              <div>
-                <p className="font-bold">E depois da semana experimental?</p>
-                <p className="text-gray-400">
-                  Se curtir, a gente te apresenta os planos: mensal R$ 245,
-                  trimestral R$ 225/mês e semestral R$ 200/mês.
-                </p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
