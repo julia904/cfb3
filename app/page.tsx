@@ -47,13 +47,14 @@ export default function Home() {
               Horários
             </button>
 
+            <a href="/aula-experimental">Aula Experimental</a>
+
           </nav>
 
           {/* BOTÃO MENU */}
           <div className="flex gap-3">
             <a
-              href="https://wa.me/5514997709326?text=Olá,%20gostaria%20de%20agendar%20uma%20aula%20experimental%20na%20CFB3"
-              target="_blank"
+              href="/aula-experimental"
               className="bg-[#9d172d] px-4 py-2 rounded-full text-sm"
             >
               Agendar Experimental
@@ -87,10 +88,15 @@ export default function Home() {
           <p className="text-gray-300 mb-6 max-w-xl mx-auto">
             Muito mais que um box de Crossfit. Desde 2019, construindo uma comunidade focada em evolução e na melhor versão de cada aluno.
           </p>
+          <div className="hidden md:flex gap-4 justify-center mt-8">
+          <a href="/aula-experimental" className="bg-[#9d172d] px-6 py-3 rounded font-bold hover:bg-[#7f1224] transition">Fazer uma aula experimental</a>
+            <button onClick={() => scrollToSection("planos")} className="bg-[#9d172d] px-6 py-3 rounded font-bold hover:bg-[#7f1224] transition">Consultar Planos</button>
+          </div>
 
           <div className="flex flex-col gap-4 items-center md:hidden">
 
 
+            <a href="/aula-experimental" className="bg-[#9d172d] px-6 py-3 rounded font-bold w-full max-w-[280px] hover:bg-[#7f1224] transition">Aula Experimental</a>
 
             <button
               onClick={() => scrollToSection("planos")}
